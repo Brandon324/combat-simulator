@@ -605,8 +605,8 @@ export class SimGame extends Game {
             if (typeof skill === 'string') reader.getFixedLengthBuffer(skillDataSize);
             else {
                 skill.decode(reader, version);
+                (<any>skill)._unlocked = true;
             }
-            (<any>skill)._unlocked = true;
         }
 
         const masteredHexes = reader.getUint32();

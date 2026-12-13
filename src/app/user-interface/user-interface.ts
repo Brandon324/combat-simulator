@@ -20,7 +20,7 @@ export class UserInterface {
                 document.activeElement.id === 'mcs-settings-toggle-keybind' &&
                 document.activeElement.classList.contains('mcs-is-capturing');
 
-            if (!isCapturingToggleKeybind && this.main.isOpen) {
+            if (!isCapturingToggleKeybind && !isEditableTarget(event.target) && this.main.isOpen) {
                 event.preventDefault();
                 this.main.toggle();
             }

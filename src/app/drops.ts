@@ -122,9 +122,15 @@ export abstract class Drops {
         }
     }
 
+    private static isInspectingArea() {
+        const inspectedId = Global.stores.plotter.state.inspectedId;
+
+        return Lookup.isDungeon(inspectedId) || Lookup.isStronghold(inspectedId) || Lookup.isDepth(inspectedId);
+    }
+
     public static updateGP() {
-        if (Global.stores.plotter.state.isInspecting && Lookup.isDungeon(Global.stores.plotter.state.inspectedId)) {
-            const monsters = Lookup.dungeons.getObjectByID(Global.stores.plotter.state.inspectedId).monsters;
+        if (Global.stores.plotter.state.isInspecting && this.isInspectingArea()) {
+            const monsters = Lookup.getMonsterList(Global.stores.plotter.state.inspectedId);
 
             for (const monster of monsters) {
                 const simId = Global.simulation.simId(monster.id, Global.stores.plotter.state.inspectedId);
@@ -227,17 +233,18 @@ export abstract class Drops {
     }
 
     public static updateSignetChance() {
-        if (Global.stores.plotter.state.isInspecting && Lookup.isDungeon(Global.stores.plotter.state.inspectedId)) {
-            const monsters = Lookup.dungeons.getObjectByID(Global.stores.plotter.state.inspectedId).monsters;
+        if (Global.stores.plotter.state.isInspecting && this.isInspectingArea()) {
+            const monsters = Lookup.getMonsterList(Global.stores.plotter.state.inspectedId);
 
             for (const monster of monsters) {
-                const data = Global.simulation.monsterSimData[monster.id];
+                const simId = Global.simulation.simId(monster.id, Global.stores.plotter.state.inspectedId);
+                const data = Global.simulation.monsterSimData[simId];
 
                 if (!data) {
                     continue;
                 }
 
-                data.signetChance = 0;
+                data.signetChance = this.getMonsterSignetChance(monster.id, data) ?? 0;
             }
         } else {
             // Set data for monsters in combat zones
@@ -624,6 +631,62 @@ export abstract class Drops {
             dungeonData.markChance = chanceForMark / dungeon.monsters.length;
         }
 
+        for (const stronghold of Lookup.combatAreas.strongholds) {
+            const strongholdData = Global.simulation.strongholdSimData[stronghold.id];
+
+            if (!strongholdData?.simSuccess) {
+                continue;
+            }
+
+            let chanceForMark = 0;
+
+            for (const monster of stronghold.monsters) {
+                const simId = Global.simulation.simId(monster.id, stronghold.id);
+                const data = Global.simulation.monsterSimData[simId];
+
+                if (!data?.simSuccess) {
+                    continue;
+                }
+
+                const timeMultiplier =
+                    Global.stores.plotter.timeMultiplier === -1 ? data.killTimeS : Global.stores.plotter.timeMultiplier;
+
+                const area = Global.game.getMonsterArea(monster);
+                data.markChance = this.getChanceForMarkSkill(data, skill, area.realm, timeMultiplier);
+                chanceForMark += data.markChance;
+            }
+
+            strongholdData.markChance = chanceForMark / stronghold.monsters.length;
+        }
+
+        for (const depth of Lookup.combatAreas.depths) {
+            const depthData = Global.simulation.depthSimData[depth.id];
+
+            if (!depthData?.simSuccess) {
+                continue;
+            }
+
+            let chanceForMark = 0;
+
+            for (const monster of depth.monsters) {
+                const simId = Global.simulation.simId(monster.id, depth.id);
+                const data = Global.simulation.monsterSimData[simId];
+
+                if (!data?.simSuccess) {
+                    continue;
+                }
+
+                const timeMultiplier =
+                    Global.stores.plotter.timeMultiplier === -1 ? data.killTimeS : Global.stores.plotter.timeMultiplier;
+
+                const area = Global.game.getMonsterArea(monster);
+                data.markChance = this.getChanceForMarkSkill(data, skill, area.realm, timeMultiplier);
+                chanceForMark += data.markChance;
+            }
+
+            depthData.markChance = chanceForMark / depth.monsters.length;
+        }
+
         for (const task of Lookup.tasks.allObjects.map(task => task.id)) {
             const data = Global.simulation.slayerSimData[task];
 
@@ -945,7 +1008,7 @@ export abstract class Drops {
             gpWeight[value.currency.id] ??= 0;
             gpWeight[value.currency.id] += avgQty * value.quantity * drop.weight;
             totWeight[value.currency.id] ??= 0;
-            totWeight[value.currency.id] + drop.weight;
+            totWeight[value.currency.id] += drop.weight;
         }
 
         for (const [id, value] of Object.entries(gpWeight)) {

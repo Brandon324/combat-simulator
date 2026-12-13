@@ -247,7 +247,7 @@ export class Simulation {
             }
 
             if (isSignet) {
-                const monsters = Lookup.dungeons.getObjectByID(Global.stores.plotter.state.inspectedId).monsters;
+                const monsters = (<Dungeon | Stronghold | AbyssDepth>entity).monsters;
                 const boss = monsters[monsters.length - 1];
                 const simId = this.simId(boss.id, Global.stores.plotter.state.inspectedId);
 
@@ -378,7 +378,14 @@ export class Simulation {
 
     public async cancel() {
         Global.cancelStatus = true;
-        return this.simulator.cancel();
+
+        try {
+            return await this.simulator.cancel();
+        } catch (error) {
+            // the worker is not responding, so make sure the simulator does not stay stuck in a running state
+            Global.logger.error(`Failed to cancel the simulation.`, error);
+            Global.stores.simulator.set({ isRunning: false });
+        }
     }
 
     public async startSimulation(selected: boolean) {
@@ -579,9 +586,7 @@ export class Simulation {
         ) {
             const monster = Lookup.getEntity(Global.stores.plotter.selectedMonsterId) as Monster;
 
-            if (this.validateSlayerMonster(monster)) {
-                this.pushMonsterToQueue(Global.stores.plotter.selectedMonsterId, undefined);
-            } else {
+            if (!this.validateSlayerMonster(monster)) {
                 Notify.message('You do not have the requirements to fight this monster.', 'danger');
                 return;
             }
@@ -1049,6 +1054,10 @@ export class Simulation {
 
         for (const monster of monsters) {
             const data = this.monsterSimData[this.simId(monster.id, isSlayerTask ? undefined : entityId)];
+
+            if (!data?.simSuccess) {
+                continue;
+            }
 
             for (const runeId in data.usedRunesBreakdown) {
                 if (averageData.usedRunesBreakdown[runeId] === undefined) {
