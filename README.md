@@ -1,7 +1,7 @@
-### 🚨 I am no longer maintaining this mod. 🚨
-#### As of Feb 12th 2025, this mod still works on game version v1.3.1 ?12035. 
+### Actively Maintained Fork
+This fork of Combat Simulator (based on v3.2.0) is now actively maintained by [Brandon324](https://github.com/Brandon324). It stays open source under the GPLv3 licence (see [LICENSE](LICENSE)), with full credit to the original authors [visua0](https://github.com/visua0), [broderickhyman](https://github.com/broderickhyman) and [mythridium](https://github.com/mythridium).
 
-*This mod will be de-listed once a future game update breaks the mod from functioning. If you are interested in maintaining this mod, reach out on Discord.*
+Found a bug, broken expansion maths or a UI issue, or have a feature request? Please report it at [github.com/Brandon324/combat-simulator/issues](https://github.com/Brandon324/combat-simulator/issues) with your game version, the expansions you have enabled and steps to reproduce if you can.
 
 
 # [Myth] Combat Simulator

@@ -267,7 +267,7 @@ export class EquipmentSlot extends HTMLElement {
         if (this._slot.slot.id === 'melvorD:Summon1' || this._slot.slot.id === 'melvorD:Summon2') {
             if (
                 !Global.game.combat.player.equipment.equippedItems['melvorD:Summon1'].isEmpty &&
-                !Global.game.combat.player.equipment.equippedItems['melvorD:Summon1'].isEmpty
+                !Global.game.combat.player.equipment.equippedItems['melvorD:Summon2'].isEmpty
             ) {
                 const summon1 = Global.melvor.items.equipment.getObjectByID(
                     Global.game.combat.player.equipment.equippedItems['melvorD:Summon1'].item.id

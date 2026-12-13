@@ -348,6 +348,8 @@ export abstract class SettingsController {
             Notify.message('Successfully imported settings.');
         } catch (error) {
             Bugs.report(true, error);
+        } finally {
+            this._isImporting = false;
         }
     }
 

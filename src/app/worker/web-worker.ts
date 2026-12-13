@@ -7,6 +7,18 @@ export class WebWorker {
     private readonly worker = new Worker(this.url, { name: 'Worker' });
     private readonly transport = new Transport(this.worker, Global.logger);
 
+    constructor() {
+        this.worker.onerror = (event: ErrorEvent) => {
+            Global.logger.error('The simulator worker failed.', event);
+            this.transport.rejectPending(`The simulator worker failed: ${event?.message ?? 'unknown error'}`, true);
+        };
+
+        this.worker.onmessageerror = (event: MessageEvent) => {
+            Global.logger.error('The simulator worker sent a message that could not be read.', event);
+            this.transport.rejectPending('The simulator worker sent a message that could not be read.');
+        };
+    }
+
     public async send<K extends MessageAction>(payload: MessageRequest<K>) {
         return this.transport.send(payload);
     }

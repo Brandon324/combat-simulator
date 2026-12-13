@@ -19,6 +19,7 @@ export class Transport {
 
     private readonly messages = new Map<number, [Function, Function]>();
     private readonly registrations = new Map<MessageAction, MessageCallback<any>>();
+    private failure?: AcknowledgeError;
 
     constructor(
         private readonly self: Worker | (WorkerGlobalScope & typeof globalThis),
@@ -30,10 +31,34 @@ export class Transport {
     public async send<K extends MessageAction>(message: MessageRequest<K>): Promise<MessageReturn<K>> {
         this.logger.verbose('Sending message', message);
 
+        if (this.failure) {
+            throw this.failure;
+        }
+
         return new Promise((resolve, reject) => {
             this.messages.set(++Transport.id, [resolve, reject]);
             this.self.postMessage({ id: Transport.id, ...message });
         });
+    }
+
+    /**
+     * Rejects every message still waiting for an acknowledgement, so a worker that died
+     * cannot leave callers (and the running state of the simulator) hanging forever.
+     * When `fatal` is true any later `send` is rejected straight away as well.
+     */
+    public rejectPending(reason: string, fatal = false) {
+        const error: AcknowledgeError = { message: reason, stack: '' };
+
+        if (fatal) {
+            this.failure = error;
+        }
+
+        const pending = Array.from(this.messages.values());
+        this.messages.clear();
+
+        for (const [, reject] of pending) {
+            reject(error);
+        }
     }
 
     public on<K extends MessageAction>(action: K, callback: (data: RequestData[K]) => Promise<MessageReturn<K>>) {
